@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MicroMacro</title>
+    <style>
+      body {
+        font-family: 'Segoe UI', sans-serif;
+        max-width: 900px;
+        margin: 40px auto;
+        padding: 0 20px;
+        background: #1e1e2e;
+        color: #cdd6f4;
+      }
+      h1 {
+        color: #cba6f7;
+        border-bottom: 2px solid #45475a;
+        padding-bottom: 10px;
+      }
+      .question {
+        background: #313244;
+        border-radius: 12px;
+        padding: 24px;
+        margin: 20px 0;
+        border-left: 4px solid #89b4fa;
+      }
+      .question h2 {
+        margin: 0 0 12px;
+        color: #89b4fa;
+      }
+      .question pre {
+        background: #181825;
+        padding: 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 14px;
+        font-family: Consolas, 'Courier New', monospace;
+        color: #a6e3a1;
+      }
+      .question button {
+        background: #45475a;
+        color: #cdd6f4;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      .question button:hover {
+        background: #585b70;
+      }
+      .question button:focus-visible {
+        outline: 2px solid #89b4fa;
+        outline-offset: 2px;
+      }
+      .run-btn {
+        background: #2d4a3e !important;
+        color: #a6e3a1 !important;
+        margin-right: 8px;
+      }
+      .run-btn:hover {
+        background: #3a5e4e !important;
+      }
+      .run-btn:focus-visible {
+        outline-color: #a6e3a1 !important;
+      }
+      .answer {
+        display: none;
+        margin-top: 16px;
+        padding: 16px;
+        background: #181825;
+        border-radius: 8px;
+        border-left: 4px solid #a6e3a1;
+      }
+      .answer.show {
+        display: block;
+      }
+      .answer p {
+        margin: 6px 0;
+        color: #bac2de;
+      }
+      .highlight {
+        color: #f9e2af;
+      }
+      .tag {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        margin-right: 8px;
+      }
+      .tag.promise {
+        background: #cba6f7;
+        color: #1e1e2e;
+      }
+      .tag.eventloop {
+        background: #f38ba8;
+        color: #1e1e2e;
+      }
+      .tag.async {
+        background: #a6e3a1;
+        color: #1e1e2e;
+      }
+      .tag.mixed {
+        background: #fab387;
+        color: #1e1e2e;
+      }
+      .output-box {
+        background: #11111b;
+        padding: 12px 16px;
+        border-radius: 6px;
+        font-family: Consolas, 'Courier New', monospace;
+        font-size: 14px;
+        color: #89dceb;
+        margin-top: 10px;
+        white-space: pre;
+        overflow-x: auto;
+      }
+      @media print {
+        .answer {
+          display: block !important;
+        }
+        .question button {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>
+      <span aria-hidden="true">🔥</span> Promise · setTimeout · async/await
+      面试题
+    </h1>
+    <p>
+      点击<strong>运行代码</strong>在控制台查看执行结果，点击<strong>显示答案</strong>查看输出和解析。建议先自己在脑中运行再核对。
+    </p>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 1：执行顺序</h2>
+      <span class="tag mixed">混合</span>
+      <pre>
+console.log('1');
+
+setTimeout(() => console.log('2'), 0);
+
+Promise.resolve().then(() => console.log('3'));
+
+console.log('4');</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">1 4 3 2</div>
+        <p><strong>解析：</strong></p>
+        <p>
+          1. 同步代码先执行，输出 <span class="highlight">1</span> 和
+          <span class="highlight">4</span>。
+        </p>
+        <p>
+          2. <code>Promise.then</code> 是
+          <strong>微任务</strong>，在当前宏任务末尾、下一个宏任务之前执行 →
+          <span class="highlight">3</span>。
+        </p>
+        <p>
+          3. <code>setTimeout(..., 0)</code> 是
+          <strong>宏任务</strong>，即使延迟为 0 也要等微任务清空后才执行 →
+          <span class="highlight">2</span>。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 2：await 阻塞</h2>
+      <span class="tag async">async/await</span>
+      <pre>
+async function foo() {
+    console.log('A');
+    await null;
+    console.log('B');
+}
+
+foo();
+
+console.log('C');</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">A C B</div>
+        <p><strong>解析：</strong></p>
+        <p>
+          1. <code>foo()</code> 同步执行到 <code>console.log('A')</code> →
+          <span class="highlight">A</span>。
+        </p>
+        <p>2. <code>await null</code> 会将后续代码包装成微任务，交出执行权。</p>
+        <p>3. 同步代码继续执行 → <span class="highlight">C</span>。</p>
+        <p>
+          4. 微任务队列执行，恢复 await 后面 →
+          <span class="highlight">B</span>。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 3：Promise 状态与 then 返回值</h2>
+      <span class="tag promise">Promise</span>
+      <pre>
+Promise.resolve(1)
+    .then(v => v + 1)
+    .then(v => console.log(v))
+    .then(v => console.log(v));</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">2 undefined</div>
+        <p><strong>解析：</strong></p>
+        <p>
+          1. 第一个 then: <code>v = 1</code>，返回 <code>2</code>（包装成
+          Promise.resolve(2)）。
+        </p>
+        <p>
+          2. 第二个 then: <code>v = 2</code>，<code>console.log(2)</code> 输出
+          <span class="highlight">2</span>，函数返回
+          <code>undefined</code>（隐式 return undefined）。
+        </p>
+        <p>
+          3. 第三个 then: <code>v = undefined</code>，<code
+            >console.log(undefined)</code
+          >
+          输出 <span class="highlight">undefined</span>。
+        </p>
+        <p>
+          <strong>关键：</strong>then 的返回值会被 Promise.resolve
+          包裹，传给下一个 then。没有 return 就是 undefined。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 4：错误捕获</h2>
+      <span class="tag promise">Promise</span>
+      <pre>
+new Promise((resolve, reject) => {
+    throw new Error('出错了');
+})
+    .then(() => console.log('A'))
+    .catch(e => console.log('B:' + e.message))
+    .then(() => console.log('C'));</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">B:出错了 C</div>
+        <p><strong>解析：</strong></p>
+        <p>1. Promise 构造器内 throw → 自动 reject。</p>
+        <p>
+          2. 跳过第一个 then（因为状态是 rejected），进入 catch →
+          <span class="highlight">B:出错了</span>。
+        </p>
+        <p>
+          3. catch 返回一个 resolved 的 Promise（默认 undefined），所以后续 then
+          继续执行 → <span class="highlight">C</span>。
+        </p>
+        <p>
+          <strong>关键：</strong>catch 之后还可以链式调用 then，错误已被"恢复"。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 5：经典综合 — 输出是什么？</h2>
+      <span class="tag mixed">混合</span>
+      <span class="tag eventloop">Event Loop</span>
+      <pre>
+async function async1() {
+    console.log('async1 start');
+    await async2();
+    console.log('async1 end');
+}
+
+async function async2() {
+    console.log('async2');
+}
+
+console.log('script start');
+
+setTimeout(() => console.log('setTimeout'), 0);
+
+async1();
+
+new Promise(resolve => {
+    console.log('promise1');
+    resolve();
+}).then(() => console.log('promise2'));
+
+console.log('script end');</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">
+          script start async1 start async2 promise1 script end async1 end
+          promise2 setTimeout
+        </div>
+        <p><strong>解析（逐行）：</strong></p>
+        <p>① <code>script start</code> — 同步</p>
+        <p>② setTimeout 被放入宏任务队列</p>
+        <p>③ 调用 async1() — <code>async1 start</code> — 同步</p>
+        <p>④ await async2() — 进入 async2 — <code>async2</code> — 同步</p>
+        <p>⑤ await 让出线程，<code>async1 end</code> 被包装成微任务</p>
+        <p>⑥ new Promise — <code>promise1</code> — 同步，then 注册微任务</p>
+        <p>⑦ <code>script end</code> — 同步</p>
+        <p>⑧ 清空微任务：<code>async1 end</code> → <code>promise2</code></p>
+        <p>⑨ 下一个宏任务：<code>setTimeout</code></p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 6：Promise.all 与竞态</h2>
+      <span class="tag promise">Promise</span>
+      <pre>
+const p1 = new Promise(r => setTimeout(() => r('A'), 100));
+const p2 = new Promise(r => setTimeout(() => r('B'), 50));
+const p3 = Promise.resolve('C');
+
+Promise.all([p1, p2, p3]).then(console.log);
+Promise.race([p1, p2, p3]).then(console.log);</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">C ['A', 'B', 'C']</div>
+        <p><strong>解析：</strong></p>
+        <p>
+          <code>Promise.race</code>：<code>p3</code> 是
+          <code>Promise.resolve('C')</code>，同步 settled，race 的
+          <code>.then(console.log)</code> 在当前宏任务末尾输出
+          <span class="highlight">C</span>。
+        </p>
+        <p>
+          <code>Promise.all</code>：需等 p2（50ms）和
+          p1（100ms）全部完成，按<strong>传入顺序</strong>返回
+          <span class="highlight">['A', 'B', 'C']</span>。注意
+          <code>.then(console.log)</code> 等价于
+          <code>.then(v => console.log(v))</code>，数组会以数组字面量形式打印。
+        </p>
+        <p>
+          所以 race 先输出 <strong>C</strong>，大约 100ms 后 all 输出
+          <strong>['A', 'B', 'C']</strong>。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 7：then 中抛出错误</h2>
+      <span class="tag promise">Promise</span>
+      <pre>
+Promise.resolve('ok')
+    .then(v => { throw new Error(v); })
+    .then(v => console.log('then:', v))
+    .catch(e => console.log('catch:', e.message))
+    .then(v => console.log('done:', v));</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">catch: ok done: undefined</div>
+        <p><strong>解析：</strong></p>
+        <p>1. 第一个 then 抛出错误 → Promise 变为 rejected。</p>
+        <p>
+          2. 跳过第二个 then，进入 catch →
+          <span class="highlight">catch: ok</span>。
+        </p>
+        <p>
+          3. catch 返回 undefined（resolved），最后一个 then 拿到
+          <span class="highlight">done: undefined</span>。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 8：setTimeout 嵌套与最小延迟</h2>
+      <span class="tag eventloop">Event Loop</span>
+      <pre>
+let count = 0;
+const start = Date.now();
+
+function timer() {
+    console.log(`第 ${++count} 次: ${Date.now() - start}ms`);
+    if (count < 3) setTimeout(timer, 0);
+}
+
+setTimeout(timer, 0);
+setTimeout(() => console.log('另一个 0ms'), 0);</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出（近似）：</strong></p>
+        <div class="output-box">
+          第 1 次: ~1ms 另一个 0ms 第 2 次: ~5ms 第 3 次: ~9ms
+        </div>
+        <p><strong>解析：</strong></p>
+        <p>
+          HTML 规范规定：当 setTimeout 嵌套深度达到 5 层以上时，最小延迟强制为
+          4ms。但本例只嵌套了 3 层，看到的 ~4ms
+          间隔来自<strong>浏览器调度粒度</strong>（即 timer
+          的默认最小间隔），而非 nesting clamp 所致。
+        </p>
+        <p>注意：两个独立的 setTimeout(fn, 0) 按注册顺序执行，互不阻塞。</p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 9：async 错误捕获</h2>
+      <span class="tag async">async/await</span>
+      <pre>
+async function fn() {
+    try {
+        await Promise.reject('Boom');
+    } catch (e) {
+        console.log(' caught:', e);
+    }
+    console.log(' after catch');
+}
+
+fn().then(() => console.log(' fn done'));
+console.log(' sync');</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">sync caught: Boom after catch fn done</div>
+        <p><strong>解析：</strong></p>
+        <p>1. <code>sync</code> — 同步代码最先执行。</p>
+        <p>
+          2. await Promise.reject 触发 catch →
+          <span class="highlight">caught: Boom</span>。
+        </p>
+        <p>
+          3. catch 之后继续同步执行 →
+          <span class="highlight">after catch</span>。
+        </p>
+        <p>
+          4. fn() 返回的 Promise 变为 resolved（因为 catch 已处理），then 执行 →
+          <span class="highlight">fn done</span>。
+        </p>
+        <p>
+          <strong>关键：</strong>async 函数内用 try-catch 捕获 await 的
+          reject，函数本身返回的 Promise 会变成 resolved（除非 catch 里又
+          throw）。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 10：微任务队列与 then 的"异步"特性</h2>
+      <span class="tag mixed">混合</span>
+      <pre>
+Promise.resolve()
+    .then(() => console.log('then1'))
+    .then(() => console.log('then2'))
+    .then(() => console.log('then3'));
+
+Promise.resolve()
+    .then(() => console.log('then4'))
+    .then(() => console.log('then5'));</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">then1 then4 then2 then5 then3</div>
+        <p><strong>解析：</strong></p>
+        <p>
+          ① 两个 Promise.resolve() 同时创建，两个 then1 和 then4
+          都进入微任务队列。
+        </p>
+        <p>
+          ② 清空微任务：执行 then1（输出
+          <span class="highlight">then1</span>），此时 then2
+          被注册进微任务队列。
+        </p>
+        <p>
+          ③ 继续清空：执行 then4（输出
+          <span class="highlight">then4</span>），此时 then5 被注册。
+        </p>
+        <p>④ 清空：then2 → 注册 then3 → then5 → then3。</p>
+        <p>
+          <strong>关键：</strong>then 是"异步注册"的——只有前一个 then
+          执行完，下一个 then 才会被加入微任务队列。所以 then 链之间会交替执行。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 11（进阶）：finally 与返回值</h2>
+      <span class="tag promise">Promise</span>
+      <pre>
+Promise.resolve(1)
+    .finally(() => 2)
+    .then(v => console.log('A:', v));
+
+Promise.reject('err')
+    .finally(() => 'ignored')
+    .then(v => console.log('B:', v))
+    .catch(e => console.log('C:', e));
+
+Promise.resolve(3)
+    .finally(() => { throw 'finally err'; })
+    .then(v => console.log('D:', v))
+    .catch(e => console.log('E:', e));</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">A: 1 C: err E: finally err</div>
+        <p><strong>解析：</strong></p>
+        <p>
+          ① finally 回调的返回值被忽略，原始值 1 透传 →
+          <span class="highlight">A: 1</span>。
+        </p>
+        <p>
+          ② reject 的 Promise 经过 finally（返回值被忽略），rejected
+          状态不变，跳过 then 进 catch → <span class="highlight">C: err</span>。
+        </p>
+        <p>
+          ③ finally 中 throw → 原值 3 被丢弃，变为 rejected →
+          <span class="highlight">E: finally err</span>。
+        </p>
+      </div>
+    </div>
+
+    <!-- ======================= -->
+    <div class="question">
+      <h2>题 12：微任务↔宏任务双向嵌套</h2>
+      <span class="tag mixed">混合</span>
+      <span class="tag eventloop">Event Loop</span>
+      <pre>
+console.log('1');
+
+setTimeout(() => {
+    console.log('2');
+    Promise.resolve().then(() => console.log('3'));
+}, 0);
+
+Promise.resolve().then(() => {
+    console.log('4');
+    setTimeout(() => console.log('5'), 0);
+});
+
+console.log('6');</pre
+      >
+      <button type="button" aria-expanded="false">显示答案</button>
+      <div class="answer">
+        <p><strong>输出：</strong></p>
+        <div class="output-box">1 6 4 2 3 5</div>
+        <p><strong>解析：</strong></p>
+        <p>
+          ① 同步代码：<code>1</code> → <code>6</code>（<span class="highlight"
+            >1, 6</span
+          >）。
+        </p>
+        <p>
+          ② 此时宏任务队列 = [setTimeout#1（2→3）]，微任务队列 =
+          [.then（4→5）]。
+        </p>
+        <p>
+          ③ <strong>先清空微任务</strong>：输出
+          <span class="highlight">4</span>，内部
+          <code>setTimeout(() => 5)</code> 加入宏任务队列末尾 → 宏任务队列 =
+          [setTimeout#1, setTimeout#2]。
+          <strong class="highlight"
+            >注意：微任务里注册的宏任务不会插队，而是排到已有宏任务后面。</strong
+          >
+        </p>
+        <p>
+          ④ 第一个宏任务 setTimeout：输出 <span class="highlight">2</span>，内部
+          <code>Promise.resolve().then(() => 3)</code> 注册微任务并立即执行 →
+          <span class="highlight">3</span>。
+        </p>
+        <p>
+          ⑤ 第二个宏任务 setTimeout：输出 <span class="highlight">5</span>。
+        </p>
+        <p>
+          <strong>关键：</strong
+          >每执行一个宏任务，都会先清空当前所有微任务。微任务中注册的新宏任务不会插队，而是排在已有宏任务之后。
+        </p>
+      </div>
+    </div>
+
+    <script>
+      // 注入"运行代码"按钮
+      document.querySelectorAll('.question').forEach((q) => {
+        const runBtn = document.createElement('button')
+        runBtn.type = 'button'
+        runBtn.className = 'run-btn'
+        runBtn.textContent = '▶ 运行代码'
+        const toggleBtn = q.querySelector('button[aria-expanded]')
+        q.insertBefore(runBtn, toggleBtn)
+
+        runBtn.addEventListener('click', () => {
+          const code = q.querySelector('pre').textContent
+          const title = q.querySelector('h2').textContent
+          console.clear()
+          console.log(`%c▶ ${title} %c输出:`, 'color:#a6e3a1', 'color:#89b4fa')
+          try {
+            new Function(code)()
+          } catch (e) {
+            console.error('运行时出错:', e)
+          }
+        })
+      })
+
+      // 切换答案显示
+      document
+        .querySelectorAll('.question button[aria-expanded]')
+        .forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const answer = btn.closest('.question').querySelector('.answer')
+            const isVisible = answer.classList.toggle('show')
+            btn.textContent = isVisible ? '收起答案' : '显示答案'
+            btn.setAttribute('aria-expanded', isVisible)
+          })
+        })
+    </script>
+  </body>
+</html>
